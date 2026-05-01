@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import platform
 import re
 from pathlib import Path
 from typing import Iterable, List, Tuple
@@ -11,18 +12,44 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from .models import GroupStat, StudentAnalysis
 
 FONT_NAME = "STSong-Light"
+FONT_FALLBACKS = {
+    "Windows": "STSong-Light",
+    "Linux": "NotoSansCJK-Regular",
+    "Darwin": "STSong-Light",
+}
 
 
 def _register_font() -> None:
     try:
         pdfmetrics.getFont(FONT_NAME)
     except KeyError:
-        pdfmetrics.registerFont(UnicodeCIDFont(FONT_NAME))
+        system = platform.system()
+        font_name = FONT_FALLBACKS.get(system, "STSong-Light")
+        if system == "Linux":
+            font_paths = [
+                "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+                "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+            ]
+            for font_path in font_paths:
+                if Path(font_path).exists():
+                    pdfmetrics.registerFont(TTFont(font_name, font_path))
+                    break
+            else:
+                try:
+                    pdfmetrics.registerFont(UnicodeCIDFont(font_name))
+                except Exception:
+                    pass
+        else:
+            pdfmetrics.registerFont(UnicodeCIDFont(font_name))
 
 
 def _safe_filename(name: str) -> str:
