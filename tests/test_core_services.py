@@ -14,7 +14,7 @@ from app.pdf_service import build_student_report
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DETAIL_FILE = ROOT / "2026-庄市&甬江-七下期中测试卷-细目表.xlsx"
+DETAIL_FILE = ROOT / "细目表.xlsx"
 TMP_ROOT = ROOT / "test_outputs"
 _TEMP_COUNTER = 0
 
